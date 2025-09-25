@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "what2eat"
+version = "0.1.0"
+description = "一个简单的命令行小程序，帮你决定今天吃什么"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [{ name = "Chris", email = "chris@example.com" }]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Environment :: Console",
+  "Topic :: Utilities",
+]
+dependencies = [
+  "Flask>=3.0.0,<4",
+  "gunicorn>=22.0.0,<23",
+]
+
+[project.scripts]
+what2eat = "what2eat.cli:main"
+what2eat-web = "what2eat.webapp:main"
+
+[tool.setuptools]
+packages = ["what2eat"]
+
+[tool.setuptools.package-data]
+what2eat = [
+  "templates/*.html",
+  "static/*",
+]
+
+

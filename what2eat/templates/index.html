@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>今天吃什么 - what2eat</title>
+    <link rel="manifest" href="/static/manifest.webmanifest" />
+    <link rel="icon" href="/static/icon.svg" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+    <style>
+      :root { color-scheme: light dark; }
+      body { max-width: 920px; margin: 0 auto; }
+      .tags { font-size: 12px; color: var(--muted-color,#667); }
+      .table-wrap { overflow-x: auto; }
+      header { display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <hgroup>
+          <h1>今天吃什么</h1>
+          <p>基于条件筛选与历史去重，快速给出建议。</p>
+        </hgroup>
+        <div>
+          <button id="theme-toggle" aria-label="切换主题">切换主题</button>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <article role="alert">
+          {% for m in messages %}
+            <p>{{ m }}</p>
+          {% endfor %}
+        </article>
+      {% endif %}
+      {% endwith %}
+
+      <form action="/recommend" method="post">
+        <div class="grid">
+          <label>
+            菜系
+            <select name="cuisine">
+              <option value="">不限</option>
+              <option value="Chinese" {% if form and form.get('cuisine')=='Chinese' %}selected{% endif %}>Chinese</option>
+              <option value="Japanese" {% if form and form.get('cuisine')=='Japanese' %}selected{% endif %}>Japanese</option>
+              <option value="Western" {% if form and form.get('cuisine')=='Western' %}selected{% endif %}>Western</option>
+            </select>
+          </label>
+          <label>
+            饮食
+            <select name="diet">
+              <option value="">不限</option>
+              <option value="none" {% if form and form.get('diet')=='none' %}selected{% endif %}>none</option>
+              <option value="vegetarian" {% if form and form.get('diet')=='vegetarian' %}selected{% endif %}>vegetarian</option>
+              <option value="vegan" {% if form and form.get('diet')=='vegan' %}selected{% endif %}>vegan</option>
+            </select>
+          </label>
+          <label>
+            预算
+            <select name="price">
+              <option value="">不限</option>
+              <option value="cheap" {% if form and form.get('price')=='cheap' %}selected{% endif %}>cheap</option>
+              <option value="medium" {% if form and form.get('price')=='medium' %}selected{% endif %}>medium</option>
+              <option value="expensive" {% if form and form.get('price')=='expensive' %}selected{% endif %}>expensive</option>
+            </select>
+          </label>
+          <label>
+            餐次
+            <select name="meal">
+              <option value="">不限</option>
+              <option value="breakfast" {% if form and form.get('meal')=='breakfast' %}selected{% endif %}>breakfast</option>
+              <option value="lunch" {% if form and form.get('meal')=='lunch' %}selected{% endif %}>lunch</option>
+              <option value="dinner" {% if form and form.get('meal')=='dinner' %}selected{% endif %}>dinner</option>
+              <option value="snack" {% if form and form.get('meal')=='snack' %}selected{% endif %}>snack</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid">
+          <label>
+            口味（可多选，按住 Cmd/Ctrl)
+            <select name="taste" multiple size="5">
+              {% set taste_opts = ['spicy','sweet','sour','light','umami','numbing','mild','fresh','savory','garlic','juicy'] %}
+              {% for t in taste_opts %}
+              <option value="{{ t }}" {% if form and t in (form.getlist('taste') or []) %}selected{% endif %}>{{ t }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            数量
+            <input type="number" min="1" max="10" name="count" value="{{ (form and form.get('count')) or 3 }}" />
+          </label>
+
+          <label>
+            避免重复（天）
+            <input type="number" min="0" max="30" name="no_repeat_days" value="{{ (form and form.get('no_repeat_days')) or 3 }}" />
+          </label>
+        </div>
+
+        <div class="grid">
+          <label>
+            <input type="checkbox" name="quick" {% if form and form.get('quick')=='on' %}checked{% endif %} /> 仅推荐快速
+          </label>
+          <label>
+            随机种子
+            <input type="number" name="seed" value="{{ (form and form.get('seed')) or '' }}" />
+          </label>
+        </div>
+
+        <button type="submit">获取推荐</button>
+      </form>
+
+      {% if rows %}
+      <h2>推荐结果</h2>
+      <div class="table-wrap">
+        <table role="grid">
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>菜系</th>
+              <th>口味</th>
+              <th>饮食</th>
+              <th>预算</th>
+              <th>餐次</th>
+              <th>快速</th>
+              <th>标签</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr>
+              <td>{{ r.name }}</td>
+              <td>{{ r.cuisine }}</td>
+              <td>{{ r.taste }}</td>
+              <td>{{ r.diet }}</td>
+              <td>{{ r.price }}</td>
+              <td>{{ r.meal }}</td>
+              <td>{{ '是' if r.is_quick else '否' }}</td>
+              <td class="tags">{{ r.tags }}</td>
+              <td>
+                <form action="/eat" method="post">
+                  <input type="hidden" name="name" value="{{ r.name }}" />
+                  <button type="submit">就吃它</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <footer>
+        <small>what2eat © 2025</small>
+      </footer>
+    </main>
+  </body>
+  <script>
+    // 注册 Service Worker（PWA）
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/static/sw.js');
+      });
+    }
+    // 主题切换：默认跟随系统，允许手动覆盖
+    const THEME_KEY = 'what2eat-theme';
+    const applyTheme = (mode) => {
+      if (mode === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else if (mode === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+    };
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved) {
+      applyTheme(saved);
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      applyTheme('dark');
+    }
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : (current === 'light' ? null : 'dark');
+      if (next) localStorage.setItem(THEME_KEY, next); else localStorage.removeItem(THEME_KEY);
+      applyTheme(next);
+    });
+  </script>
+  </html>
+
+

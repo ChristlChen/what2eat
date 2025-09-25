@@ -1,0 +1,20 @@
+{
+  "name": "今天吃什么 what2eat",
+  "short_name": "what2eat",
+  "description": "基于条件与历史去重的吃啥推荐器",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
+

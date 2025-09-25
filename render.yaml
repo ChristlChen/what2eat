@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: what2eat
+    env: docker
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /
